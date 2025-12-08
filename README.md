@@ -31,7 +31,7 @@ Install Mamba inside the base environment:
 ```
 conda install mamba -c conda-forge
 mamba install python=3.11 -c conda-forge
-mamba install asyncio serial time threading evdev -c conda-forge
+mamba install serial evdev -c conda-forge
 ```
 
 ## 2. Pair the Surface Dial
@@ -65,6 +65,13 @@ If it works, proceed to autostart.
 
 ## 5. Autostart on Boot
 
+Edit /boot/firmware/cmdline.txt
+
+```
+sudo nano /boot/firmware/cmdline.txt
+```
+Delete the portion of the first line that says serial=
+
 Create a systemd service:
 
 ```
@@ -73,6 +80,7 @@ sudo nano /etc/systemd/system/surface_dial.service
 
 Contents:
 
+```
 [Unit]
 Description=Surface Dial Denon Control
 After=bluetooth.target
@@ -85,6 +93,7 @@ Restart=always
 
 [Install]
 WantedBy=multi-user.target
+```
 
 Enable and start:
 
