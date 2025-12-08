@@ -6,7 +6,7 @@ from evdev import InputDevice, ecodes, list_devices
 
 SERIAL_PORT = '/dev/ttyUSB0'
 DIAL_NAME = 'Surface Dial System Multi Axis'
-ACCUMULATE_THRESHOLD = 5  # ticks per volume step
+ACCUMULATE_THRESHOLD = 50  # ticks per volume step
 
 class DenonController:
     def __init__(self):
@@ -53,7 +53,7 @@ async def find_dial():
         for d in devices:
             if DIAL_NAME in d.name:
                 return d
-        await asyncio.sleep(5)
+        await asyncio.sleep(.05)
 
 async def dial_producer(queue, dial):
     accumulator = 0
@@ -83,7 +83,7 @@ async def command_consumer(denon, queue):
 async def main():
     dial = await find_dial()  # <-- await here
     denon = DenonController()
-    dial = find_dial()    queue = asyncio.Queue()
+    queue = asyncio.Queue()
     await asyncio.gather(
         dial_producer(queue, dial),
         command_consumer(denon, queue),
