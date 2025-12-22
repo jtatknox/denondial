@@ -83,7 +83,9 @@ Contents:
 ```
 [Unit]
 Description=Surface Dial Denon Control
-After=bluetooth.target
+After=network-online.target dev-ttyUSB0.device
+Wants=network-online.target
+BindsTo=dev-ttyUSB0.device
 
 [Service]
 User=pi
