@@ -30,8 +30,12 @@ Install Mamba inside the base environment:
 
 ```
 conda install mamba -c conda-forge
-mamba install python=3.11 -c conda-forge
-mamba install serial evdev -c conda-forge
+```
+
+Create the `dial` environment. The service uses it.
+
+```
+mamba create -n dial python=3.11 pyserial evdev -c conda-forge
 ```
 
 ## 2. Pair the Surface Dial
@@ -58,6 +62,7 @@ Save denon_dial.py to /home/pi/denon_dial.py
 ## 4. Test the Script
 
 ```
+conda activate dial
 python denon_dial.py
 ```
 
@@ -83,18 +88,19 @@ Contents:
 ```
 [Unit]
 Description=Surface Dial Denon Control
-After=network-online.target dev-ttyUSB0.device
-Wants=network-online.target
 BindsTo=dev-ttyUSB0.device
+After=dev-ttyUSB0.device
 
 [Service]
 User=pi
 WorkingDirectory=/home/pi
+Environment=PYTHONUNBUFFERED=1
 ExecStart=/home/pi/miniforge3/envs/dial/bin/python /home/pi/denon_dial.py
 Restart=always
+RestartSec=1
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=dev-ttyUSB0.device
 ```
 
 Enable and start:
@@ -102,5 +108,64 @@ Enable and start:
 ```
 sudo systemctl daemon-reload
 sudo systemctl enable surface_dial.service
+sudo systemctl start surface_dial.service
+```
+
+## 6. Update an existing installation
+
+Copy denon_dial.py to /home/pi/denon_dial.py
+
+Copy surface_dial.service to /etc/systemd/system/surface_dial.service (this needs sudo).
+
+Then run these commands in this order:
+
+```
+sudo systemctl daemon-reload
+sudo systemctl reenable surface_dial.service
+sudo systemctl restart surface_dial.service
+```
+
+`reenable` is necessary because `WantedBy` changed. It removes the old link.
+
+## 7. Find the cause of a slow start
+
+Do these steps immediately after a start of the Pi.
+
+Find what delays the service:
+
+```
+systemd-analyze critical-chain surface_dial.service
+```
+
+Find the time of each event:
+
+```
+journalctl -b -o short-monotonic -u NetworkManager-wait-online -u bluetooth -u surface_dial
+```
+
+Make sure that Bluetooth has power:
+
+```
+bluetoothctl show | grep Powered
+```
+
+Stop the service, because it uses the serial port:
+
+```
+sudo systemctl stop surface_dial.service
+```
+
+Turn on the AVR. Ask it for its mute status:
+
+```
+/home/pi/miniforge3/envs/dial/bin/python -c "import serial; s=serial.Serial('/dev/ttyUSB0',9600,timeout=1); s.write(b'MU?\r'); print(s.read(64))"
+```
+
+- `b'MUON\r'` or `b'MUOFF\r'`: the Pi receives data from the AVR.
+- `b''`: the Pi does not receive data. Examine the cable.
+
+Start the service again:
+
+```
 sudo systemctl start surface_dial.service
 ```

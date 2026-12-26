@@ -1,0 +1,15 @@
+[Unit]
+Description=Surface Dial Denon Control
+BindsTo=dev-ttyUSB0.device
+After=dev-ttyUSB0.device
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/pi/miniforge3/envs/dial/bin/python /home/pi/denon_dial.py
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=dev-ttyUSB0.device
