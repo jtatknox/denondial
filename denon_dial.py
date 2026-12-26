@@ -103,7 +103,7 @@ async def find_dial():
                 return InputDevice(f"/dev/input/{path.split('/')[-3]}")
             except OSError:
                 pass  # udev may not have set the permissions yet
-        await asyncio.sleep(0.1)
+        await asyncio.sleep(0.05)
 
 async def dial_producer(queue):
     while True:
